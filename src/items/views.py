@@ -1,5 +1,9 @@
 from dal import autocomplete
+from django.contrib.auth.mixins import LoginRequiredMixin
+from django.db.models import F, Prefetch, Q
+from django.views.generic import ListView
 
+from items.forms import DirectSourceFilterForm
 from items.models import (
     BibliographicResource,
     Category,
@@ -8,6 +12,7 @@ from items.models import (
     Location,
     Material,
 )
+from people.models import DirectSourceAuthor
 
 
 class BasePublicationAutocomplete(autocomplete.Select2QuerySetView):
@@ -55,3 +60,82 @@ class BibliographicResourceAutocomplete(BasePublicationAutocomplete):
 class MaterialAutocomplete(BasePublicationAutocomplete):
     model = Material
     model_field_name = "name"
+
+
+class DirectSourceListView(LoginRequiredMixin, ListView):
+    model = DirectSource
+    paginate_by = 25
+
+    # Fields of the filter form and the lookup each one applies.
+    FILTERS = {
+        "category": "categories",
+        "author": "authors",
+        "collective": "collective",
+        "location": "location",
+        "material": "materials",
+        "nature": "works_nature",
+        "year_from": "date__year__gte",
+        "year_to": "date__year__lte",
+    }
+    SEARCH_FIELDS = [
+        "title",
+        "origin",
+        "thematic",
+        "message_lecture",
+        "location__name",
+        "collective__name",
+        "categories__name",
+        "authors__name",
+        "authors__surnames",
+    ]
+
+    def get_queryset(self):
+        self.form = DirectSourceFilterForm(self.request.GET)
+        if not self.form.is_valid():
+            return DirectSource.objects.none()
+        data = self.form.cleaned_data
+
+        sources = DirectSource.objects.select_related(
+            "location", "collective", "main_photo"
+        ).prefetch_related(
+            "categories",
+            Prefetch(
+                "authors", DirectSourceAuthor.objects.order_by("name", "surnames")
+            ),
+        )
+        for name, lookup in self.FILTERS.items():
+            if data[name]:
+                sources = sources.filter(**{lookup: data[name]})
+        if data["critical"]:
+            sources = sources.filter(critical_component=data["critical"] == "yes")
+
+        # Every word must appear, each in any field. One query per word: MySQL
+        # takes many seconds to plan a single query that joins them all.
+        found = None
+        for word in set(data["q"].split()):
+            matches = Q()
+            for field in self.SEARCH_FIELDS:
+                matches |= Q(**{f"{field}__icontains": word})
+            pks = set(DirectSource.objects.filter(matches).values_list("pk", flat=True))
+            found = pks if found is None else found & pks
+        if found is not None:
+            sources = sources.filter(pk__in=found)
+
+        date_order = {
+            "date": [F("date").asc(nulls_last=True)],
+            "-date": [F("date").desc(nulls_last=True)],
+        }.get(data["sort"], [])
+        return sources.order_by(*date_order, "title", "pk")
+
+    def get_context_data(self, **kwargs):
+        query = self.request.GET.copy()
+        query.pop("page", None)
+        return super().get_context_data(
+            form=self.form,
+            active_filters=sum(
+                field.name in self.form.changed_data
+                for field in self.form.filter_fields()
+            ),
+            filter_query=query.urlencode(),
+            **kwargs,
+        )

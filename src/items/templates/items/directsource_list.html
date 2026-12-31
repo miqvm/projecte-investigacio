@@ -1,0 +1,68 @@
+{% extends "main/base.html" %}
+{% load dates %}
+
+{% block title %}Fonts directes{% endblock %}
+
+{% block content %}
+<h1>Fonts directes</h1>
+
+<form class="search" method="get" role="search">
+  <div class="search-main">
+    <div class="field field-wide">{{ form.q.label_tag }}{{ form.q }}</div>
+    <div class="field">{{ form.sort.label_tag }}{{ form.sort }}</div>
+    <button type="submit">Cerca</button>
+  </div>
+  <details{% if active_filters or form.errors %} open{% endif %}>
+    <summary>Filtres{% if active_filters %} ({{ active_filters }}){% endif %}</summary>
+    <div class="filters">
+      {% for field in form.filter_fields %}
+      <div class="field">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>
+      {% endfor %}
+    </div>
+  </details>
+  {{ form.non_field_errors }}
+  {{ form.q.errors }}{{ form.sort.errors }}
+</form>
+
+<p class="result-count">
+  {% if paginator.count == 1 %}1 font directa{% else %}{{ paginator.count }} fonts directes{% endif %}
+  {% if form.has_changed %}<a href="{% url 'directsource-list' %}">Esborra la cerca</a>{% endif %}
+</p>
+
+{% if object_list %}
+<table class="records">
+  <thead>
+    <tr>
+      <th scope="col">Títol</th>
+      <th scope="col">Data</th>
+      <th scope="col">Autors</th>
+      <th scope="col">Categories</th>
+      <th scope="col">Ubicació</th>
+      <th scope="col">Imatge</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for source in object_list %}
+    <tr>
+      <th scope="row">
+        {% if perms.items.change_directsource %}<a href="{% url 'admin:items_directsource_change' source.pk %}">{{ source.title }}</a>{% else %}{{ source.title }}{% endif %}
+        {% if source.works_nature %}<span class="detail">{{ source.get_works_nature_display }}</span>{% endif %}
+      </th>
+      <td data-label="Data">{{ source.date|approximate_date }}</td>
+      <td data-label="Autors">{% with authors=source.authors.all %}{% for author in authors|slice:":3" %}{{ author.fullname }}{% if not forloop.last %}, {% endif %}{% endfor %}{% if authors|length > 3 %} i {{ authors|length|add:"-3" }} més{% endif %}{% endwith %}{% if source.collective %}<span class="detail">{{ source.collective }}</span>{% endif %}</td>
+      <td data-label="Categories">{{ source.categories.all|join:", " }}</td>
+      <td data-label="Ubicació">{{ source.location|default_if_none:"" }}</td>
+      <td data-label="Imatge">{% if source.main_photo %}<a href="{{ source.main_photo.url }}" target="_blank" rel="noopener noreferrer" aria-label="Obre la imatge de {{ source.title }} en una finestra nova">Obre&nbsp;↗</a>{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% include "main/pagination.html" %}
+{% elif form.errors %}
+<p class="empty">Corregeix el camp marcat per veure els resultats.</p>
+{% elif form.has_changed %}
+<p class="empty">Cap font directa coincideix amb la cerca.</p>
+{% else %}
+<p class="empty">Encara no hi ha cap font directa.</p>
+{% endif %}
+{% endblock %}
