@@ -14,8 +14,8 @@
 
   <dl class="facts">
     {% if source.date %}<div><dt>Data</dt><dd>{{ source.date|approximate_date }}</dd></div>{% endif %}
-    {% if source.authors.all %}<div><dt>Autors</dt><dd>{% for author in source.authors.all %}<a href="{{ list_url }}?author={{ author.pk }}">{{ author.fullname }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</dd></div>{% endif %}
-    {% if source.collective %}<div><dt>Col·lectiu</dt><dd><a href="{{ list_url }}?collective={{ source.collective.pk }}">{{ source.collective }}</a></dd></div>{% endif %}
+    {% if source.authors.all %}<div><dt>Autors</dt><dd>{% for author in source.authors.all %}<a href="{% url 'directsourceauthor-detail' author.pk %}">{{ author.fullname }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</dd></div>{% endif %}
+    {% if source.collective %}<div><dt>Col·lectiu</dt><dd><a href="{% url 'collective-detail' source.collective.pk %}">{{ source.collective }}</a></dd></div>{% endif %}
     {% if source.works_nature %}<div><dt>Naturalesa de l'obra</dt><dd>{{ source.get_works_nature_display }}</dd></div>{% endif %}
     {% if source.materials.all %}<div><dt>Materials</dt><dd>{% for material in source.materials.all %}<a href="{{ list_url }}?material={{ material.pk }}">{{ material }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</dd></div>{% endif %}
     {% if source.location %}<div><dt>Ubicació</dt><dd><a href="{{ list_url }}?location={{ source.location.pk }}">{{ source.location }}</a></dd></div>{% endif %}
@@ -36,11 +36,7 @@
   {% if source.bibliographicresource_set.all %}
   <section>
     <h2>Bibliografia relacionada</h2>
-    <ul class="entries">
-      {% for resource in source.bibliographicresource_set.all %}
-      <li><a href="{% url 'bibliographicresource-detail' resource.pk %}">{{ resource.title }}</a><span class="detail">{% for author in resource.authors.all %}{{ author.fullname }}{% if not forloop.last %}, {% endif %}{% endfor %}{% if resource.date %}{% if resource.authors.all %} · {% endif %}{{ resource.date|approximate_date }}{% endif %}</span></li>
-      {% endfor %}
-    </ul>
+    {% include "items/resource_entries.html" with resources=source.bibliographicresource_set.all only %}
   </section>
   {% endif %}
 

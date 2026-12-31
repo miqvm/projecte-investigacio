@@ -1,6 +1,12 @@
 from django.urls import path
 
 from people.views import (
+    BibliographicResourceAuthorDetailView,
+    BibliographicResourceAuthorListView,
+    CollectiveDetailView,
+    CollectiveListView,
+    DirectSourceAuthorDetailView,
+    DirectSourceAuthorListView,
     CollectiveAutocomplete,
     ContactTagAutocomplete,
     BibliographicResourceAuthorAutocomplete,
@@ -8,6 +14,36 @@ from people.views import (
 )
 
 urlpatterns = [
+    path(
+        "autors/fonts/",
+        DirectSourceAuthorListView.as_view(),
+        name="directsourceauthor-list",
+    ),
+    path(
+        "autors/fonts/<int:pk>/",
+        DirectSourceAuthorDetailView.as_view(),
+        name="directsourceauthor-detail",
+    ),
+    path(
+        "autors/bibliografia/",
+        BibliographicResourceAuthorListView.as_view(),
+        name="bibliographicresourceauthor-list",
+    ),
+    path(
+        "autors/bibliografia/<int:pk>/",
+        BibliographicResourceAuthorDetailView.as_view(),
+        name="bibliographicresourceauthor-detail",
+    ),
+    path(
+        "collectius/",
+        CollectiveListView.as_view(),
+        name="collective-list",
+    ),
+    path(
+        "collectius/<int:pk>/",
+        CollectiveDetailView.as_view(),
+        name="collective-detail",
+    ),
     path(
         "autocomplete/collective",
         CollectiveAutocomplete.as_view(),

@@ -1,0 +1,27 @@
+{% extends "main/base.html" %}
+{% load dates %}
+
+{% block title %}{{ author }}{% endblock %}
+
+{% block content %}
+<article class="record">
+  <p class="back"><a href="{% url 'directsourceauthor-list' %}">Autors de fonts directes</a></p>
+  <div class="record-title">
+    <h1>{{ author }}</h1>
+    {% if perms.people.change_directsourceauthor %}<a href="{% url 'admin:people_directsourceauthor_change' author.pk %}">Edita</a>{% endif %}
+  </div>
+
+  <dl class="facts">
+    {% if author.birth_date %}<div><dt>Data de naixement</dt><dd>{{ author.birth_date|approximate_date }}</dd></div>{% endif %}
+    {% if author.death_date %}<div><dt>Data de defunció</dt><dd>{{ author.death_date|approximate_date }}</dd></div>{% endif %}
+    {% if author.collectives.all %}<div><dt>Col·lectius</dt><dd>{% for collective in author.collectives.all %}<a href="{% url 'collective-detail' collective.pk %}">{{ collective }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</dd></div>{% endif %}
+  </dl>
+
+  {% if author.directsource_set.all %}
+  <section>
+    <h2>Fonts directes</h2>
+    {% include "items/source_entries.html" with sources=author.directsource_set.all only %}
+  </section>
+  {% endif %}
+</article>
+{% endblock %}

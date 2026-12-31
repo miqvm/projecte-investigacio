@@ -1,0 +1,6 @@
+{% load dates text %}
+<ul class="entries">
+  {% for source in sources %}
+  <li><a href="{% url 'directsource-detail' source.pk %}">{{ source.title }}</a><span class="detail">{{ source.authors.all|short_list }}{% if source.date %}{% if source.authors.all %} · {% endif %}{{ source.date|approximate_date }}{% endif %}</span></li>
+  {% endfor %}
+</ul>

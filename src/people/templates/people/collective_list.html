@@ -1,0 +1,27 @@
+{% extends "main/search_list.html" %}
+{% load dates text %}
+
+{% block records %}
+<table class="records">
+  <thead>
+    <tr>
+      <th scope="col">Nom</th>
+      <th scope="col">Inici</th>
+      <th scope="col">Final</th>
+      <th scope="col">Autors</th>
+      <th scope="col" class="number">Obres</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for record in object_list %}
+    <tr>
+      <th scope="row"><a href="{% url 'collective-detail' record.pk %}">{{ record }}</a></th>
+      <td data-label="Inici">{{ record.start_date|approximate_date }}</td>
+      <td data-label="Final">{{ record.end_date|approximate_date }}</td>
+      <td data-label="Autors">{{ record.directsourceauthor_set.all|short_list }}</td>
+      <td class="number" data-label="Obres">{{ record.works }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

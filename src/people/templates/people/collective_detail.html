@@ -1,0 +1,34 @@
+{% extends "main/base.html" %}
+{% load dates %}
+
+{% block title %}{{ collective }}{% endblock %}
+
+{% block content %}
+<article class="record">
+  <p class="back"><a href="{% url 'collective-list' %}">Col·lectius d'autors</a></p>
+  <div class="record-title">
+    <h1>{{ collective }}</h1>
+    {% if perms.people.change_collective %}<a href="{% url 'admin:people_collective_change' collective.pk %}">Edita</a>{% endif %}
+  </div>
+
+  <dl class="facts">
+    {% if collective.start_date %}<div><dt>Data d'inici</dt><dd>{{ collective.start_date|approximate_date }}</dd></div>{% endif %}
+    {% if collective.end_date %}<div><dt>Data final</dt><dd>{{ collective.end_date|approximate_date }}</dd></div>{% endif %}
+    {% if collective.directsourceauthor_set.all %}<div><dt>Autors</dt><dd>{% for author in collective.directsourceauthor_set.all %}<a href="{% url 'directsourceauthor-detail' author.pk %}">{{ author.fullname }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</dd></div>{% endif %}
+  </dl>
+
+  {% if collective.description %}
+  <section>
+    <h2>Descripció</h2>
+    {{ collective.description|urlize|linebreaks }}
+  </section>
+  {% endif %}
+
+  {% if collective.directsource_set.all %}
+  <section>
+    <h2>Fonts directes</h2>
+    {% include "items/source_entries.html" with sources=collective.directsource_set.all only %}
+  </section>
+  {% endif %}
+</article>
+{% endblock %}

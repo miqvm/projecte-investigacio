@@ -1,0 +1,26 @@
+{% extends "main/base.html" %}
+{% load dates %}
+
+{% block title %}{{ author }}{% endblock %}
+
+{% block content %}
+<article class="record">
+  <p class="back"><a href="{% url 'bibliographicresourceauthor-list' %}">Autors de bibliografia</a></p>
+  <div class="record-title">
+    <h1>{{ author }}</h1>
+    {% if perms.people.change_bibliographicresourceauthor %}<a href="{% url 'admin:people_bibliographicresourceauthor_change' author.pk %}">Edita</a>{% endif %}
+  </div>
+
+  <dl class="facts">
+    {% if author.birth_date %}<div><dt>Data de naixement</dt><dd>{{ author.birth_date|approximate_date }}</dd></div>{% endif %}
+    {% if author.death_date %}<div><dt>Data de defunció</dt><dd>{{ author.death_date|approximate_date }}</dd></div>{% endif %}
+  </dl>
+
+  {% if author.bibliographicresource_set.all %}
+  <section>
+    <h2>Recursos bibliogràfics</h2>
+    {% include "items/resource_entries.html" with resources=author.bibliographicresource_set.all only %}
+  </section>
+  {% endif %}
+</article>
+{% endblock %}
