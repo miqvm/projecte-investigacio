@@ -151,6 +151,10 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 
+# The read-only pages share the login page of the admin.
+LOGIN_URL = "admin:login"
+
+
 # Internationalization
 # https://docs.djangoproject.com/en/4.2/topics/i18n/
 

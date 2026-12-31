@@ -1,0 +1,32 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} | Projecte d'investigació</title>
+  <link rel="stylesheet" href="{% static 'main/site.css' %}">
+</head>
+<body>
+  <a class="skip-link" href="#content">Ves al contingut</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="site-name" href="{% url 'home' %}">Projecte d'investigació</a>
+      <nav aria-label="Principal">
+        {% url 'directsource-list' as sources_url %}
+        <a href="{{ sources_url }}"{% if request.path == sources_url %} aria-current="page"{% endif %}>Fonts directes</a>
+      </nav>
+      <div class="account">
+        {% if user.is_staff %}<a href="{% url 'admin:index' %}">Administració</a>{% endif %}
+        <form method="post" action="{% url 'admin:logout' %}">
+          {% csrf_token %}
+          <button class="link-button" type="submit">Tanca la sessió</button>
+        </form>
+      </div>
+    </div>
+  </header>
+  <main id="content" class="wrap">
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

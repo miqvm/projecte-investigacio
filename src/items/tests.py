@@ -1,5 +1,9 @@
+from datetime import date
+
 from django.contrib.auth import get_user_model
+from django.db import connection
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from items.models import (
@@ -11,6 +15,7 @@ from items.models import (
     Location,
     Material,
 )
+from people.models import Collective, Contact, DirectSourceAuthor
 
 
 class AutocompleteTests(TestCase):
@@ -58,3 +63,150 @@ class DirectSourceTests(TestCase):
         source.refresh_from_db()
         self.assertIsNone(source.location)
         self.assertIsNone(source.main_photo)
+
+
+class DirectSourceListTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.url = reverse("directsource-list")
+        cls.user = get_user_model().objects.create_user("reader", password="x")
+        cls.poster = DirectSource.objects.create(
+            title="Cartell",
+            date=date(1978, 5, 1),
+            location=Location.objects.create(name="Arxiu"),
+            collective=Collective.objects.create(name="Taller"),
+            works_nature="o",
+            critical_component=True,
+            message_lecture="Crida a la vaga",
+            main_photo=Image.objects.create(
+                title="Foto", url="https://example.org/1.jpg"
+            ),
+        )
+        cls.category = Category.objects.create(name="Gràfica")
+        cls.material = Material.objects.create(name="Paper")
+        cls.author = DirectSourceAuthor.objects.create(name="Marta", surnames="Puig")
+        cls.poster.categories.add(cls.category, Category.objects.create(name="Grup"))
+        cls.poster.materials.add(cls.material)
+        cls.poster.authors.add(
+            cls.author, DirectSourceAuthor.objects.create(name="Martí", surnames="Roca")
+        )
+        cls.mural = DirectSource.objects.create(
+            title="Mural", date=date(1981, 6, 15), critical_component=False
+        )
+        cls.undated = DirectSource.objects.create(title="Adhesiu")
+
+    def setUp(self):
+        self.client.force_login(self.user)
+
+    def titles(self, **params):
+        response = self.client.get(self.url, params)
+        self.assertEqual(response.status_code, 200)
+        return [source.title for source in response.context["object_list"]]
+
+    def test_requires_login(self):
+        self.client.logout()
+        self.assertRedirects(
+            self.client.get(self.url), f"{reverse('admin:login')}?next={self.url}"
+        )
+
+    def test_is_read_only(self):
+        for method in ("post", "put", "patch", "delete"):
+            with self.subTest(method=method):
+                self.assertEqual(
+                    getattr(self.client, method)(self.url).status_code, 405
+                )
+
+    def test_shows_sources(self):
+        response = self.client.get(self.url)
+        for text in ("Cartell", "maig de 1978", "Marta Puig", "Taller", "Arxiu"):
+            self.assertContains(response, text)
+        self.assertContains(
+            response, 'href="https://example.org/1.jpg" target="_blank"', count=1
+        )
+        self.assertNotContains(response, "None")
+        self.assertContains(response, '<td data-label="Autors"></td>', count=2)
+
+    def test_empty_database(self):
+        DirectSource.objects.all().delete()
+        self.assertContains(
+            self.client.get(self.url), "Encara no hi ha cap font directa."
+        )
+
+    def test_long_author_lists_are_shortened(self):
+        for name in ("Nil", "Oriol", "Pau"):
+            self.poster.authors.add(DirectSourceAuthor.objects.create(name=name))
+        response = self.client.get(self.url)
+        self.assertContains(response, "Marta Puig, Martí Roca, Nil i 2 més")
+
+    def test_filters(self):
+        for params in (
+            {"category": self.category.pk},
+            {"author": self.author.pk},
+            {"collective": self.poster.collective_id},
+            {"location": self.poster.location_id},
+            {"material": self.material.pk},
+            {"nature": "o"},
+            {"critical": "yes"},
+            {"year_from": 1978, "year_to": 1978},
+        ):
+            with self.subTest(params=params):
+                self.assertEqual(self.titles(**params), ["Cartell"])
+        self.assertEqual(self.titles(critical="no"), ["Mural"])
+        self.assertEqual(self.titles(year_from=1979), ["Mural"])
+
+    def test_wrong_filter_explains_the_error(self):
+        response = self.client.get(self.url, {"year_from": "abc"})
+        self.assertEqual(list(response.context["object_list"]), [])
+        self.assertContains(response, "errorlist")
+        self.assertContains(response, "Corregeix el camp marcat")
+        self.assertNotContains(response, "Cap font directa coincideix")
+
+    def test_search(self):
+        for q in ("cart", "vaga", "marta puig", "taller arxiu", "mart"):
+            with self.subTest(q=q):
+                self.assertEqual(self.titles(q=q), ["Cartell"])
+        self.assertEqual(self.titles(q="cartell mural"), [])
+
+    def test_search_with_many_words(self):
+        title = "Un cartell amb un títol tan llarg com el d'una exposició de barri"
+        DirectSource.objects.create(title=title)
+        self.assertEqual(self.titles(q=title), [title])
+
+    def test_search_ignores_contacts(self):
+        Contact.objects.create(name="Persona", surnames="Privada", pending_arrange=True)
+        response = self.client.get(self.url, {"q": "Persona"})
+        self.assertEqual(list(response.context["object_list"]), [])
+        self.assertNotContains(response, "Privada")
+
+    def test_order_leaves_undated_last(self):
+        self.assertEqual(self.titles(), ["Adhesiu", "Cartell", "Mural"])
+        self.assertEqual(self.titles(sort="date"), ["Cartell", "Mural", "Adhesiu"])
+        self.assertEqual(self.titles(sort="-date"), ["Mural", "Cartell", "Adhesiu"])
+
+    def test_pages_keep_the_search(self):
+        for number in range(30):
+            DirectSource.objects.create(title=f"Fullet {number:02}")
+        response = self.client.get(self.url, {"q": "fullet", "sort": "date"})
+        self.assertEqual(len(response.context["object_list"]), 25)
+        self.assertContains(response, "?q=fullet&amp;sort=date&amp;page=2")
+        self.assertEqual(len(self.titles(q="fullet", page=2)), 5)
+
+    def test_more_sources_need_no_more_queries(self):
+        with CaptureQueriesContext(connection) as before:
+            self.client.get(self.url)
+        for number in range(5):
+            source = DirectSource.objects.create(
+                title=f"Fullet {number}", location=self.poster.location
+            )
+            source.authors.add(self.author)
+            source.categories.add(self.category)
+        with self.assertNumQueries(len(before)):
+            self.client.get(self.url)
+
+    def test_only_editors_get_links_to_the_admin(self):
+        edit_url = reverse("admin:items_directsource_change", args=[self.poster.pk])
+        self.assertNotContains(self.client.get(self.url), edit_url)
+        self.client.force_login(
+            get_user_model().objects.create_superuser("editor", password="x")
+        )
+        self.assertContains(self.client.get(self.url), edit_url)

@@ -1,3 +1,4 @@
+from datetime import date
 from io import StringIO
 from pathlib import Path
 from unittest import mock
@@ -7,10 +8,11 @@ from django.conf import settings
 from django.contrib import admin
 from django.contrib.auth import get_user_model
 from django.core.management import CommandError, call_command
-from django.test import TestCase
+from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 
 from main.agent_db import PRIVATE_MODELS, SHARED_MODELS, is_disposable
+from main.templatetags.dates import approximate_date
 
 
 def project_models():
@@ -64,9 +66,9 @@ class AdminPagesTests(TestCase):
 
 
 class AccessTests(TestCase):
-    def test_home_redirects_to_admin(self):
+    def test_home_redirects_to_sources(self):
         self.assertRedirects(
-            self.client.get("/"), reverse("admin:index"), target_status_code=302
+            self.client.get("/"), reverse("directsource-list"), target_status_code=302
         )
 
     def test_admin_requires_login(self):
@@ -97,3 +99,16 @@ class DataSafetyTests(TestCase):
             with self.subTest(name=name):
                 connection = mock.Mock(settings_dict={"NAME": name})
                 self.assertIs(is_disposable(connection), expected)
+
+
+class ApproximateDateTests(SimpleTestCase):
+    def test_shows_only_what_is_known(self):
+        for value, expected in [
+            (None, ""),
+            (date(1976, 1, 1), "1976"),
+            (date(1976, 4, 1), "abril de 1976"),
+            (date(1976, 1, 2), "2 de gener de 1976"),
+            (date(1976, 4, 23), "23 d'abril de 1976"),
+        ]:
+            with self.subTest(value=value):
+                self.assertEqual(approximate_date(value), expected)
