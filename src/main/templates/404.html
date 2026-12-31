@@ -1,0 +1,9 @@
+{% extends "main/base.html" %}
+
+{% block title %}No s'ha trobat la pàgina{% endblock %}
+
+{% block content %}
+<h1>No s'ha trobat la pàgina</h1>
+<p>Pot ser que l'adreça no sigui correcta o que el registre s'hagi esborrat.</p>
+<p><a href="{% url 'home' %}">Ves a l'inici</a></p>
+{% endblock %}

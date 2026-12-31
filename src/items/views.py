@@ -12,7 +12,7 @@ from items.models import (
     Location,
     Material,
 )
-from main.views import SearchListView
+from main.lists import SearchListView
 from people.models import BibliographicResourceAuthor, DirectSourceAuthor
 
 
@@ -96,8 +96,10 @@ class DirectSourceListView(SearchListView):
         "location__name",
         "collective__name",
         "categories__name",
+        "materials__name",
         "authors__name",
         "authors__surnames",
+        "consultation_dates__notes",
     ]
 
 

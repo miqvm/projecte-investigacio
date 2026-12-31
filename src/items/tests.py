@@ -172,7 +172,7 @@ class DirectSourceListTests(ReadOnlyPageMixin, TestCase):
         self.assertNotContains(response, "Cap font directa coincideix")
 
     def test_search(self):
-        for q in ("cart", "vaga", "marta puig", "taller arxiu", "mart"):
+        for q in ("cart", "vaga", "marta puig", "taller arxiu", "mart", "paper"):
             with self.subTest(q=q):
                 self.assertEqual(self.titles(q=q), ["Cartell"])
         self.assertEqual(self.titles(q="cartell mural"), [])

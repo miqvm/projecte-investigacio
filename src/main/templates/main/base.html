@@ -12,6 +12,7 @@
   <header class="site-header">
     <div class="wrap">
       <a class="site-name" href="{% url 'home' %}">Projecte d'investigació</a>
+      {% if user.is_authenticated %}
       <nav aria-label="Principal">
         {% url 'directsource-list' as sources_url %}
         <a href="{{ sources_url }}"{% if request.path == sources_url %} aria-current="page"{% elif sources_url in request.path %} aria-current="true"{% endif %}>Fonts directes</a>
@@ -27,6 +28,7 @@
           <button class="link-button" type="submit">Tanca la sessió</button>
         </form>
       </div>
+      {% endif %}
     </div>
   </header>
   <main id="content" class="wrap">

@@ -1,0 +1,29 @@
+{% extends "main/base.html" %}
+
+{% block title %}Cerca{% if text %}: {{ text }}{% endif %}{% endblock %}
+
+{% block content %}
+<div class="record">
+  <h1>Cerca</h1>
+  {% include "main/search_box.html" %}
+  {% for section in results %}
+  <section>
+    <h2>{{ section.title }} <span class="total">{{ section.total }}</span></h2>
+    {% if section.detail_url_name == "directsource-detail" %}
+    {% include "items/source_entries.html" with sources=section.records only %}
+    {% elif section.detail_url_name == "bibliographicresource-detail" %}
+    {% include "items/resource_entries.html" with resources=section.records only %}
+    {% else %}
+    <ul class="entries">
+      {% for record in section.records %}
+      <li><a href="{% url section.detail_url_name record.pk %}">{{ record }}</a></li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+    {% if section.total > section.records|length %}<p><a href="{{ section.url }}?q={{ text|urlencode }}">Mostra els {{ section.total }} resultats</a></p>{% endif %}
+  </section>
+  {% empty %}
+  {% if text %}<p class="empty">No s'ha trobat res amb aquesta cerca.</p>{% endif %}
+  {% endfor %}
+</div>
+{% endblock %}

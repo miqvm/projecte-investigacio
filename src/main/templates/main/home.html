@@ -1,0 +1,15 @@
+{% extends "main/base.html" %}
+
+{% block title %}Inici{% endblock %}
+
+{% block content %}
+<div class="record">
+  <h1>Projecte d'investigació</h1>
+  {% include "main/search_box.html" %}
+  <ul class="entries sections">
+    {% for section in sections %}
+    <li><a href="{{ section.url }}">{{ section.title }}</a><span class="total">{{ section.total }}</span></li>
+    {% endfor %}
+  </ul>
+</div>
+{% endblock %}
