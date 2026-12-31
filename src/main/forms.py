@@ -1,15 +1,18 @@
 from django import forms
 
 
-class SearchForm(forms.Form):
-    """Search and order of a list. Subclasses add its filters."""
-
+class QueryForm(forms.Form):
     q = forms.CharField(
         label="Cerca",
         required=False,
         max_length=200,
         widget=forms.TextInput({"type": "search"}),
     )
+
+
+class SearchForm(QueryForm):
+    """Search and order of a list. Subclasses add its filters."""
+
     sort = forms.ChoiceField(
         label="Ordena per",
         choices=[

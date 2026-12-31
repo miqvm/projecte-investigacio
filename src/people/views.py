@@ -8,7 +8,7 @@ from items.views import (
     SOURCE_AUTHORS,
     BasePublicationAutocomplete,
 )
-from main.views import SearchListView
+from main.lists import SearchListView
 from people.forms import (
     BibliographicResourceAuthorFilterForm,
     CollectiveFilterForm,

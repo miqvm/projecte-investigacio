@@ -21,7 +21,8 @@ from main import views as main_views
 
 
 urlpatterns = [
-    path("", main_views.IndexView.as_view(), name="home"),
+    path("", main_views.HomeView.as_view(), name="home"),
+    path("cerca/", main_views.SearchView.as_view(), name="search"),
     path("admin/", admin.site.urls),
     path("items/", include("items.urls")),
     path("people/", include("people.urls")),

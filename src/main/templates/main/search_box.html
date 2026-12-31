@@ -1,0 +1,10 @@
+<form class="search" method="get" action="{% url 'search' %}" role="search">
+  <div class="search-main">
+    <div class="field field-wide">
+      <label for="{{ form.q.id_for_label }}">Cerca a tot el projecte:</label>
+      {{ form.q }}
+    </div>
+    <button type="submit">Cerca</button>
+  </div>
+  {{ form.q.errors }}
+</form>

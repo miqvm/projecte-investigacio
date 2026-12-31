@@ -5,7 +5,7 @@ description: Use before adding or changing a web page outside the Django admin, 
 
 # Adding a page outside the admin
 
-The pages for sources and bibliography in `items/views.py` set the pattern: follow their code, look and tests. Lists extend `SearchListView` (`main/views.py`) and `main/search_list.html`. These pages only read; all editing stays in the admin.
+The pages for sources and bibliography in `items/views.py` set the pattern: follow their code, look and tests. Lists extend `SearchListView` (`main/lists.py`) and `main/search_list.html`; add new ones to `SECTIONS` in `main/views.py` to show them on the home page and in the general search. These pages only read; all editing stays in the admin.
 
 1. **Access.** The site is on the internet. Every page requires login (`LoginRequiredMixin`, with `LOGIN_URL = "admin:login"`) unless the user explicitly asks for a public one. Test that an anonymous visitor is sent to the login page.
 2. **Privacy.** Never show contacts outside the admin. On a public page, ask the user which fields may appear; consultation notes, for example, are working notes.
