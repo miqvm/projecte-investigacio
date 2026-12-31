@@ -1,6 +1,6 @@
 """Save a compressed copy of the database that app.ini points to.
 
-Needs mysqldump, so run it on the live site: python3 scripts/backup_db.py
+Needs mysqldump, so run it on the live site: python3 scripts/backup_db.py ~/app.ini
 Copies are kept in ~/backups and never deleted.
 """
 
