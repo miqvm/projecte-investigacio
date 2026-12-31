@@ -116,3 +116,15 @@ class ApproximateDateTests(SimpleTestCase):
     def test_full_date_always_shows_the_day(self):
         self.assertEqual(full_date(date(2023, 1, 1)), "1 de gener de 2023")
         self.assertEqual(full_date(date(2023, 10, 1)), "1 d'octubre de 2023")
+
+
+class StaticFilesTests(SimpleTestCase):
+    def test_live_site_gets_the_current_stylesheet(self):
+        """collectstatic skips files changed within the same second."""
+        source = settings.BASE_DIR / "main/static/main/site.css"
+        collected = Path(settings.STATIC_ROOT) / "main/site.css"
+        self.assertEqual(
+            collected.read_text(),
+            source.read_text(),
+            "Run touch on the stylesheet and then collectstatic.",
+        )

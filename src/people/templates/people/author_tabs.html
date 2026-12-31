@@ -1,0 +1,6 @@
+{% url 'directsourceauthor-list' as sources_tab %}
+{% url 'bibliographicresourceauthor-list' as resources_tab %}
+<nav class="tabs" aria-label="Autors">
+  <a href="{{ sources_tab }}"{% if request.path == sources_tab %} aria-current="page"{% endif %}>De fonts directes</a>
+  <a href="{{ resources_tab }}"{% if request.path == resources_tab %} aria-current="page"{% endif %}>De bibliografia</a>
+</nav>

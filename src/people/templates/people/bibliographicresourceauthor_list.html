@@ -1,0 +1,22 @@
+{% extends "main/search_list.html" %}
+
+{% block tabs %}{% include "people/author_tabs.html" %}{% endblock %}
+
+{% block records %}
+<table class="records">
+  <thead>
+    <tr>
+      <th scope="col">Nom</th>
+      <th scope="col" class="number">Recursos</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for record in object_list %}
+    <tr>
+      <th scope="row"><a href="{% url 'bibliographicresourceauthor-detail' record.pk %}">{{ record }}</a></th>
+      <td class="number" data-label="Recursos">{{ record.works }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

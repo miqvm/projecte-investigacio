@@ -4,6 +4,7 @@
 
 {% block content %}
 <h1>{{ verbose_name_plural }}</h1>
+{% block tabs %}{% endblock %}
 
 <form class="search" method="get" role="search">
   <div class="search-main">
@@ -11,6 +12,7 @@
     <div class="field">{{ form.sort.label_tag }}{{ form.sort }}</div>
     <button type="submit">Cerca</button>
   </div>
+  {% if form.filter_fields %}
   <details{% if active_filters or form.errors %} open{% endif %}>
     <summary>Filtres{% if active_filters %} ({{ active_filters }}){% endif %}</summary>
     <div class="filters">
@@ -19,6 +21,7 @@
       {% endfor %}
     </div>
   </details>
+  {% endif %}
   {{ form.non_field_errors }}
   {{ form.q.errors }}{{ form.sort.errors }}
 </form>

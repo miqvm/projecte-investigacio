@@ -16,6 +16,15 @@ class SearchListView(LoginRequiredMixin, ListView):
     # Fields of the form and the lookup each one applies.
     filters = {}
     search_fields = []
+    # Choices of the "sort" field, applied before the default order.
+    orders = {
+        "date": F("date").asc(nulls_last=True),
+        "-date": F("date").desc(nulls_last=True),
+    }
+    default_order = ["title", "pk"]
+    # What the list calls its records, if not like the model.
+    verbose_name = None
+    verbose_name_plural = None
 
     def get_queryset(self):
         self.form = self.form_class(self.request.GET)
@@ -40,11 +49,8 @@ class SearchListView(LoginRequiredMixin, ListView):
         if found is not None:
             queryset = queryset.filter(pk__in=found)
 
-        date_order = {
-            "date": [F("date").asc(nulls_last=True)],
-            "-date": [F("date").desc(nulls_last=True)],
-        }.get(data["sort"], [])
-        return queryset.order_by(*date_order, "title", "pk")
+        order = [self.orders[data["sort"]]] if data["sort"] else []
+        return queryset.order_by(*order, *self.default_order)
 
     def get_context_data(self, **kwargs):
         query = self.request.GET.copy()
@@ -56,7 +62,9 @@ class SearchListView(LoginRequiredMixin, ListView):
                 for field in self.form.filter_fields()
             ),
             filter_query=query.urlencode(),
-            verbose_name=self.model._meta.verbose_name,
-            verbose_name_plural=self.model._meta.verbose_name_plural,
+            verbose_name=self.verbose_name or self.model._meta.verbose_name,
+            verbose_name_plural=(
+                self.verbose_name_plural or self.model._meta.verbose_name_plural
+            ),
             **kwargs,
         )

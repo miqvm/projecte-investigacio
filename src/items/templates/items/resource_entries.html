@@ -1,0 +1,6 @@
+{% load dates text %}
+<ul class="entries">
+  {% for resource in resources %}
+  <li><a href="{% url 'bibliographicresource-detail' resource.pk %}">{{ resource.title }}</a><span class="detail">{{ resource.authors.all|short_list }}{% if resource.date %}{% if resource.authors.all %} · {% endif %}{{ resource.date|approximate_date }}{% endif %}</span></li>
+  {% endfor %}
+</ul>
