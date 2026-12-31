@@ -6,7 +6,7 @@ Research database for an art history PhD: a Django 4.2 project on MySQL, used th
 
 - Work only on the agent database. `ENVIRONMENT=AGENT` is set for you; never change it.
 - Never open `app.ini` or a database dump, and never connect to the live site. The user runs `setup_agent_db`, backups and deployments; give them the steps instead.
-- The agent database is a copy of the research data without contacts or users. You may read, change and refill it. If it is missing or broken, ask the user to run `setup_agent_db`.
+- The agent database is a copy of the research data without contacts or users. You may read, change and refill it. If it is missing or broken, ask the user to run `setup_agent_db` (see README.md). If MySQL does not answer, ask them to run `./dev start` in `projecte-investigacio-env`.
 - This repository is public. Never put research data in code, tests, commits or pull requests: use invented examples, as `populate_db` does.
 - Contacts are personal data. If you find a real person's contact details in the agent database, tell the user where, without repeating them.
 

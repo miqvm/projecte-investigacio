@@ -1,6 +1,7 @@
 import secrets
 from configparser import ConfigParser
 from getpass import getpass
+from pathlib import Path
 
 import MySQLdb
 from django.apps import apps
@@ -22,10 +23,16 @@ class Command(BaseCommand):
         "your own database."
     )
 
+    def add_arguments(self, parser):
+        parser.add_argument(
+            "--admin-cnf",
+            help="MySQL options file with an administrator's login, to avoid typing it.",
+        )
+
     def handle(self, *args, **options):
         self._check_source()
         if not AGENT_INI.exists():
-            self._create_user()
+            self._create_user(options["admin_cnf"])
 
         connections.databases["agent"] = connections.configure_settings(
             {"default": {}, "agent": agent_database()}
@@ -37,14 +44,16 @@ class Command(BaseCommand):
 
     def _check_source(self):
         source = connections["default"]
-        if settings.ENVIRONMENT in ("AGENT", "PROD"):
-            raise CommandError("Run this on your own computer, with your own app.ini.")
+        if settings.ENVIRONMENT == "AGENT":
+            raise CommandError("Run this with your own database, not the agent's.")
+        # The live site connects to a remote host, so this also refuses to run there.
         if source.vendor != "mysql" or source.settings_dict["HOST"] not in LOCAL_HOSTS:
             raise CommandError(
-                "app.ini must point to a MySQL database on this computer."
+                "The project must be using a MySQL database on this computer, but it "
+                f"uses {source.vendor} on '{source.settings_dict['HOST']}'."
             )
         if source.settings_dict["NAME"] == AGENT_DB_NAME:
-            raise CommandError("app.ini points to the agent database itself.")
+            raise CommandError("The project is using the agent database itself.")
 
         executor = MigrationExecutor(source)
         pending = executor.migration_plan(executor.loader.graph.leaf_nodes())
@@ -52,25 +61,29 @@ class Command(BaseCommand):
             names = ", ".join(str(migration) for migration, _ in pending)
             raise CommandError(
                 f"Your local database has pending migrations ({names}). "
-                "Run 'uv run python manage.py migrate' first."
+                "Run the 'migrate' command first."
             )
 
-    def _create_user(self):
+    def _create_user(self, admin_cnf):
         """Create a MySQL user that can only reach the agent and test databases."""
         source = connections["default"].settings_dict
-        self.stdout.write(
-            "Creating a MySQL user for agents needs a MySQL administrator.\n"
-            "Leave the name empty to use the user from your app.ini."
-        )
-        admin = input("MySQL administrator: ").strip()
-        password = getpass("Password: ") if admin else str(source["PASSWORD"])
         host, port = source["HOST"], int(source["PORT"] or 3306)
+        if admin_cnf:
+            if not Path(admin_cnf).is_file():
+                raise CommandError(f"Not found: {admin_cnf}")
+            login = {"read_default_file": admin_cnf}
+        else:
+            self.stdout.write(
+                "Creating a MySQL user for agents needs a MySQL administrator.\n"
+                "Leave the name empty to use the project's own database user."
+            )
+            admin = input("MySQL administrator: ").strip()
+            password = getpass("Password: ") if admin else str(source["PASSWORD"])
+            login = {"user": admin or source["USER"], "password": password}
         agent_password = secrets.token_urlsafe(24)
 
         try:
-            db = MySQLdb.connect(
-                host=host, port=port, user=admin or source["USER"], password=password
-            )
+            db = MySQLdb.connect(host=host, port=port, **login)
             with db.cursor() as cursor:
                 user = f"'{AGENT_DB_NAME}'@'%'"
                 cursor.execute(f"CREATE USER IF NOT EXISTS {user}")

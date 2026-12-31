@@ -18,13 +18,17 @@ uv run python manage.py runserver
 
 ## Working with AI agents
 
-Agents work on their own database, a copy of your local one without contacts or users. Create it from `src/`, in your own terminal:
+Agents work on their own database, a copy of your local MySQL one without contacts or users. Create it in your own terminal, from the folder of the local MySQL environment (`projecte-investigacio-env`, next to this one):
 
 ```bash
-uv run python manage.py setup_agent_db
+./dev backup
+./dev manage migrate
+./dev manage setup_agent_db --admin-cnf "$PWD/mysql/root.cnf"
 ```
 
-Run it again for a fresh copy. It only reads from your database.
+Run the last command again for a fresh copy. It only reads from your database. MySQL must be running while an agent works: `./dev start`.
+
+On another computer, configure `app.ini` for a local MySQL server and run `uv run python manage.py setup_agent_db` from `src/`. It asks for a MySQL administrator.
 
 For each change:
 

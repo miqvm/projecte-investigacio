@@ -8,9 +8,14 @@ from main.agent_db import agent_database
 
 opts = Options()
 
-# "ENVIROMENT" is an old misspelling that existing app.ini files may still use.
+# "ENVIROMENT" is an old misspelling that existing configurations may still use.
+# Environment variables win over the file, whichever spelling each one uses.
 ENVIRONMENT = str(
-    opts.get("ENVIRONMENT") or opts.get("ENVIROMENT") or "DEVELOP"
+    os.environ.get("ENVIRONMENT")
+    or os.environ.get("ENVIROMENT")
+    or opts.get("ENVIRONMENT")
+    or opts.get("ENVIROMENT")
+    or "DEVELOP"
 ).upper()
 
 # Claude Code sets CLAUDECODE in every command it runs. app.ini points to real

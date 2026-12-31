@@ -35,8 +35,8 @@ def agent_database():
     config = ConfigParser(interpolation=None)
     if not config.read(AGENT_INI):
         raise ImproperlyConfigured(
-            "src/agent.ini does not exist. The user (not an agent) has to run: "
-            "uv run python manage.py setup_agent_db"
+            "src/agent.ini does not exist. The user (not an agent) has to run "
+            "setup_agent_db, as README.md explains."
         )
     section = config["Database"]
     return {

@@ -14,7 +14,10 @@ dependencies = [
 ]
 
 [dependency-groups]
-dev = ["ruff"]
+dev = [
+    "psycopg2==2.9.9",
+    "ruff",
+]
 
 [tool.uv]
 package = false
