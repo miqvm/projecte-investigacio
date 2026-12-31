@@ -1,0 +1,29 @@
+[project]
+name = "projecte-investigacio"
+version = "0.1.0"
+description = "Research database for an art history PhD, built on the Django admin"
+requires-python = ">=3.10"
+dependencies = [
+    "django==4.2.8",
+    # src/static/autocomplete_light holds the files of this exact version:
+    # run collectstatic when you change it.
+    "django-autocomplete-light==3.9.7",
+    "django-extensions==3.2.3",
+    "django-kaio==1.5.0",
+    "mysqlclient==2.2.1",
+]
+
+[dependency-groups]
+dev = [
+    "psycopg2==2.9.9",
+    "ruff",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+extend-exclude = ["src/static", "src/main/static", "migrations"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]

@@ -1,6 +1,8 @@
 *.sqlite
 *.geany
 app.ini
+agent.ini
+.claude/settings.local.json
 tests_failures/
 .vscode
 postgres
@@ -322,3 +324,10 @@ $RECYCLE.BIN/
 /thumbor.env
 /uwsgi.env
 /backup.env
+
+# Research data: this repository is public
+*.sql
+*.sql.gz
+*.csv
+*.xlsx
+/backups/
