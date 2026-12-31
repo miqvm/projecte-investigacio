@@ -15,6 +15,8 @@
       <nav aria-label="Principal">
         {% url 'directsource-list' as sources_url %}
         <a href="{{ sources_url }}"{% if request.path == sources_url %} aria-current="page"{% elif sources_url in request.path %} aria-current="true"{% endif %}>Fonts directes</a>
+        {% url 'bibliographicresource-list' as resources_url %}
+        <a href="{{ resources_url }}"{% if request.path == resources_url %} aria-current="page"{% elif resources_url in request.path %} aria-current="true"{% endif %}>Bibliografia</a>
       </nav>
       <div class="account">
         {% if user.is_staff %}<a href="{% url 'admin:index' %}">Administració</a>{% endif %}

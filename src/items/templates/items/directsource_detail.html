@@ -38,7 +38,7 @@
     <h2>Bibliografia relacionada</h2>
     <ul class="entries">
       {% for resource in source.bibliographicresource_set.all %}
-      <li>{{ resource.title }}<span class="detail">{% for author in resource.authors.all %}{{ author.fullname }}{% if not forloop.last %}, {% endif %}{% endfor %}{% if resource.date %}{% if resource.authors.all %} · {% endif %}{{ resource.date|approximate_date }}{% endif %}</span></li>
+      <li><a href="{% url 'bibliographicresource-detail' resource.pk %}">{{ resource.title }}</a><span class="detail">{% for author in resource.authors.all %}{{ author.fullname }}{% if not forloop.last %}, {% endif %}{% endfor %}{% if resource.date %}{% if resource.authors.all %} · {% endif %}{{ resource.date|approximate_date }}{% endif %}</span></li>
       {% endfor %}
     </ul>
   </section>

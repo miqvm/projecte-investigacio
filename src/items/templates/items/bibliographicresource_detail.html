@@ -1,0 +1,40 @@
+{% extends "main/base.html" %}
+{% load dates text %}
+
+{% block title %}{{ resource.title }}{% endblock %}
+
+{% block content %}
+{% url 'bibliographicresource-list' as list_url %}
+<article class="record">
+  <p class="back"><a href="{{ list_url }}">Recursos bibliogràfics</a></p>
+  <div class="record-title">
+    <h1>{{ resource.title }}</h1>
+    {% if perms.items.change_bibliographicresource %}<a href="{% url 'admin:items_bibliographicresource_change' resource.pk %}">Edita</a>{% endif %}
+  </div>
+
+  <dl class="facts">
+    {% if resource.date %}<div><dt>Data</dt><dd>{{ resource.date|approximate_date }}</dd></div>{% endif %}
+    {% if resource.authors.all %}<div><dt>Autors</dt><dd>{% for author in resource.authors.all %}<a href="{{ list_url }}?author={{ author.pk }}">{{ author.fullname }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</dd></div>{% endif %}
+    {% if resource.categories.all %}<div><dt>Categories</dt><dd>{% for category in resource.categories.all %}<a href="{{ list_url }}?category={{ category.pk }}">{{ category }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</dd></div>{% endif %}
+    {% if resource.key_words.all %}<div><dt>Paraules clau</dt><dd>{% for key_word in resource.key_words.all %}<a href="{{ list_url }}?key_word={{ key_word.pk }}">{{ key_word }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</dd></div>{% endif %}
+  </dl>
+
+  {% if resource.description %}
+  <section>
+    <h2>Descripció</h2>
+    {{ resource.description|urlize|linebreaks }}
+  </section>
+  {% endif %}
+
+  {% if resource.direct_sources.all %}
+  <section>
+    <h2>Fonts directes relacionades</h2>
+    <ul class="entries">
+      {% for source in resource.direct_sources.all %}
+      <li><a href="{% url 'directsource-detail' source.pk %}">{{ source.title }}</a><span class="detail">{{ source.authors.all|short_list }}{% if source.date %}{% if source.authors.all %} · {% endif %}{{ source.date|approximate_date }}{% endif %}</span></li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+</article>
+{% endblock %}

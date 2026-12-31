@@ -2,6 +2,8 @@ from django.urls import path
 
 from items.views import (
     BibliographicResourceAutocomplete,
+    BibliographicResourceDetailView,
+    BibliographicResourceListView,
     CategoryAutocomplete,
     KeyWordAutocomplete,
     DirectSourceAutocomplete,
@@ -21,6 +23,16 @@ urlpatterns = [
         "fonts-directes/<int:pk>/",
         DirectSourceDetailView.as_view(),
         name="directsource-detail",
+    ),
+    path(
+        "bibliografia/",
+        BibliographicResourceListView.as_view(),
+        name="bibliographicresource-list",
+    ),
+    path(
+        "bibliografia/<int:pk>/",
+        BibliographicResourceDetailView.as_view(),
+        name="bibliographicresource-detail",
     ),
     path(
         "autocomplete/category",
