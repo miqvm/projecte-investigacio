@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime, timezone
 
 from django.contrib.auth import get_user_model
 from django.db import connection
@@ -9,13 +9,19 @@ from django.urls import reverse
 from items.models import (
     BibliographicResource,
     Category,
+    ConsultationDate,
     DirectSource,
     Image,
     KeyWord,
     Location,
     Material,
 )
-from people.models import Collective, Contact, DirectSourceAuthor
+from people.models import (
+    BibliographicResourceAuthor,
+    Collective,
+    Contact,
+    DirectSourceAuthor,
+)
 
 
 class AutocompleteTests(TestCase):
@@ -203,8 +209,128 @@ class DirectSourceListTests(TestCase):
         with self.assertNumQueries(len(before)):
             self.client.get(self.url)
 
-    def test_only_editors_get_links_to_the_admin(self):
-        edit_url = reverse("admin:items_directsource_change", args=[self.poster.pk])
+    def test_titles_link_to_the_source_page(self):
+        self.assertContains(
+            self.client.get(self.url),
+            reverse("directsource-detail", args=[self.poster.pk]),
+        )
+
+
+class DirectSourceDetailTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.user = get_user_model().objects.create_user("reader", password="x")
+        photo = Image.objects.create(title="Foto", url="https://example.org/1.jpg")
+        cls.source = DirectSource.objects.create(
+            title="Cartell",
+            date=date(1978, 5, 1),
+            location=Location.objects.create(name="Arxiu"),
+            collective=Collective.objects.create(name="Taller"),
+            works_nature="o",
+            origin="Donació",
+            thematic="Moviment obrer",
+            critical_component=False,
+            message_lecture="Primer <b>paràgraf</b>\n\nSegon paràgraf",
+            main_photo=photo,
+        )
+        cls.source.aux_photos.add(
+            photo, Image.objects.create(title="Detall", url="https://example.org/2.jpg")
+        )
+        cls.category = Category.objects.create(name="Gràfica")
+        cls.source.categories.add(cls.category)
+        cls.source.materials.add(Material.objects.create(name="Paper"))
+        cls.source.authors.add(
+            DirectSourceAuthor.objects.create(name="Marta", surnames="Puig")
+        )
+        cls.source.consultation_dates.add(
+            ConsultationDate.objects.create(
+                # Already 1 August in Catalonia.
+                date=datetime(2023, 7, 31, 22, 30, tzinfo=timezone.utc),
+                notes="Tornar-hi amb càmera",
+            )
+        )
+        resource = BibliographicResource.objects.create(
+            title="Història del cartell", date=date(2015, 1, 1)
+        )
+        resource.authors.add(
+            BibliographicResourceAuthor.objects.create(name="Anna", surnames="Ferrer")
+        )
+        resource.direct_sources.add(cls.source)
+        cls.url = reverse("directsource-detail", args=[cls.source.pk])
+
+    def setUp(self):
+        self.client.force_login(self.user)
+
+    def test_requires_login(self):
+        self.client.logout()
+        self.assertRedirects(
+            self.client.get(self.url), f"{reverse('admin:login')}?next={self.url}"
+        )
+
+    def test_is_read_only(self):
+        for method in ("post", "put", "patch", "delete"):
+            with self.subTest(method=method):
+                self.assertEqual(
+                    getattr(self.client, method)(self.url).status_code, 405
+                )
+
+    def test_unknown_source(self):
+        url = reverse("directsource-detail", args=[self.source.pk + 1])
+        self.assertEqual(self.client.get(url).status_code, 404)
+
+    def test_shows_every_field(self):
+        response = self.client.get(self.url)
+        for text in (
+            "Cartell",
+            "maig de 1978",
+            "Marta Puig",
+            "Taller",
+            "Original",
+            "Paper",
+            "Arxiu",
+            "Donació",
+            "Moviment obrer",
+            "<dd>No</dd>",
+            "Gràfica",
+            "<p>Segon paràgraf</p>",
+            "Història del cartell",
+            "Anna Ferrer · 2015",
+            "1 d&#x27;agost de 2023, 00:30",
+            "Tornar-hi amb càmera",
+        ):
+            with self.subTest(text=text):
+                self.assertContains(response, text)
+
+    def test_text_is_escaped(self):
+        self.assertContains(
+            self.client.get(self.url), "Primer &lt;b&gt;paràgraf&lt;/b&gt;"
+        )
+
+    def test_shows_each_photo_once_in_a_new_window(self):
+        response = self.client.get(self.url)
+        for number in (1, 2):
+            self.assertContains(
+                response,
+                f'href="https://example.org/{number}.jpg" target="_blank"',
+                count=1,
+            )
+
+    def test_links_to_filtered_lists(self):
+        list_url = reverse("directsource-list")
+        self.assertContains(
+            self.client.get(self.url), f"{list_url}?category={self.category.pk}"
+        )
+
+    def test_empty_fields_are_left_out(self):
+        source = DirectSource.objects.create(title="Adhesiu")
+        response = self.client.get(reverse("directsource-detail", args=[source.pk]))
+        self.assertContains(response, "Adhesiu")
+        self.assertNotContains(response, "<dt>")
+        self.assertNotContains(response, "<h2>")
+        self.assertNotContains(response, "None")
+
+    def test_only_editors_get_the_edit_link(self):
+        edit_url = reverse("admin:items_directsource_change", args=[self.source.pk])
         self.assertNotContains(self.client.get(self.url), edit_url)
         self.client.force_login(
             get_user_model().objects.create_superuser("editor", password="x")

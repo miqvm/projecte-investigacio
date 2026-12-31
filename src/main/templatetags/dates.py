@@ -15,9 +15,15 @@ def approximate_date(value):
         return ""
     if value.day == 1 and value.month == 1:
         return date_format(value, "Y")
-    month = date_format(value, r"F \d\e Y")
     if value.day == 1:
-        return month
+        return date_format(value, r"F \d\e Y")
+    return full_date(value)
+
+
+@register.filter(expects_localtime=True)
+def full_date(value):
+    """Show a date that is known exactly, such as the day of a consultation."""
+    month = date_format(value, r"F \d\e Y")
     # Django's own Catalan format leaves out this preposition.
     preposition = "d'" if month[0] in "ao" else "de "
     return f"{value.day} {preposition}{month}"

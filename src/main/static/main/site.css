@@ -102,6 +102,28 @@ button:hover { background: #0e4253; }
 .detail { display: block; color: var(--muted); font-size: 0.875rem; font-weight: 400; }
 .empty { padding: 2rem 0; color: var(--muted); }
 
+.record { max-width: 50rem; overflow-wrap: break-word; }
+.back { margin: 0 0 0.5rem; font-size: 0.9rem; }
+.record-title { display: flex; align-items: baseline; justify-content: space-between; gap: 1.5rem; }
+.record-title h1 { min-width: 0; }
+.facts { margin: 0; border-top: 1px solid var(--line); }
+.facts div {
+  display: grid;
+  grid-template-columns: 11rem 1fr;
+  gap: 1rem;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.facts dt { color: var(--muted); }
+.facts dd { min-width: 0; margin: 0; }
+.record h2 { margin: 2.25rem 0 0.5rem; font-size: 1.25rem; line-height: 1.3; }
+.record section p { margin: 0 0 0.9rem; line-height: 1.65; }
+.entries { margin: 0; padding: 0; list-style: none; }
+.entries li { padding: 0.55rem 0; }
+.entries li + li { border-top: 1px solid var(--line); }
+.notes { margin-top: 0.3rem; color: var(--muted); }
+.notes p:last-child { margin-bottom: 0; }
+
 .pagination { display: flex; justify-content: center; gap: 1.25rem; padding-top: 1.5rem; }
 
 @media (max-width: 48rem) {
@@ -114,6 +136,8 @@ button:hover { background: #0e4253; }
   .records td::before { content: attr(data-label); grid-row: span 2; color: var(--muted); font-size: 0.875rem; }
   .records td .detail { grid-column: 2; }
   .records td:empty { display: none; }
+  .facts div { grid-template-columns: 1fr; gap: 0; }
+  .facts dt { font-size: 0.875rem; }
 }
 
 @media print {

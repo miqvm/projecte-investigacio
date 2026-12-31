@@ -12,7 +12,7 @@ from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 
 from main.agent_db import PRIVATE_MODELS, SHARED_MODELS, is_disposable
-from main.templatetags.dates import approximate_date
+from main.templatetags.dates import approximate_date, full_date
 
 
 def project_models():
@@ -112,3 +112,7 @@ class ApproximateDateTests(SimpleTestCase):
         ]:
             with self.subTest(value=value):
                 self.assertEqual(approximate_date(value), expected)
+
+    def test_full_date_always_shows_the_day(self):
+        self.assertEqual(full_date(date(2023, 1, 1)), "1 de gener de 2023")
+        self.assertEqual(full_date(date(2023, 10, 1)), "1 d'octubre de 2023")

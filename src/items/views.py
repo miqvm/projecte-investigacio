@@ -1,7 +1,7 @@
 from dal import autocomplete
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db.models import F, Prefetch, Q
-from django.views.generic import ListView
+from django.views.generic import DetailView, ListView
 
 from items.forms import DirectSourceFilterForm
 from items.models import (
@@ -12,7 +12,7 @@ from items.models import (
     Location,
     Material,
 )
-from people.models import DirectSourceAuthor
+from people.models import BibliographicResourceAuthor, DirectSourceAuthor
 
 
 class BasePublicationAutocomplete(autocomplete.Select2QuerySetView):
@@ -138,4 +138,28 @@ class DirectSourceListView(LoginRequiredMixin, ListView):
             ),
             filter_query=query.urlencode(),
             **kwargs,
+        )
+
+
+class DirectSourceDetailView(LoginRequiredMixin, DetailView):
+    queryset = DirectSource.objects.select_related(
+        "location", "collective", "main_photo"
+    ).prefetch_related(
+        "categories",
+        "materials",
+        "aux_photos",
+        "consultation_dates",
+        Prefetch("authors", DirectSourceAuthor.objects.order_by("name", "surnames")),
+        Prefetch(
+            "bibliographicresource_set__authors",
+            BibliographicResourceAuthor.objects.order_by("name", "surnames"),
+        ),
+    )
+    context_object_name = "source"
+
+    def get_context_data(self, **kwargs):
+        # The main photo is often among the auxiliary ones too: show it once.
+        photos = [self.object.main_photo, *self.object.aux_photos.all()]
+        return super().get_context_data(
+            photos=list(dict.fromkeys(photo for photo in photos if photo)), **kwargs
         )
