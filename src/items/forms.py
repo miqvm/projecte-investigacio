@@ -5,10 +5,16 @@ from items.models import (
     BibliographicResource,
     Category,
     DirectSource,
+    KeyWord,
     Location,
     Material,
 )
-from people.models import Collective, DirectSourceAuthor
+from main.forms import SearchForm, YearsForm
+from people.models import (
+    BibliographicResourceAuthor,
+    Collective,
+    DirectSourceAuthor,
+)
 
 
 class DirectSourceAdminForm(forms.ModelForm):
@@ -57,22 +63,7 @@ class BibliographicResourceInlineForm(forms.ModelForm):
         }
 
 
-class DirectSourceFilterForm(forms.Form):
-    """Search, filters and order of the list of sources, all in the address."""
-
-    SORT_CHOICES = [
-        ("", "Títol"),
-        ("date", "Data, més antigues primer"),
-        ("-date", "Data, més recents primer"),
-    ]
-
-    q = forms.CharField(
-        label="Cerca",
-        required=False,
-        max_length=200,
-        widget=forms.TextInput({"type": "search"}),
-    )
-    sort = forms.ChoiceField(label="Ordena per", choices=SORT_CHOICES, required=False)
+class DirectSourceFilterForm(YearsForm, SearchForm):
     category = forms.ModelChoiceField(
         Category.objects.all(), label="Categoria", required=False, empty_label="Totes"
     )
@@ -96,17 +87,39 @@ class DirectSourceFilterForm(forms.Form):
         choices=[("", "Totes"), *DirectSource.WORKS_NATURE_CHOICES],
         required=False,
     )
-    critical = forms.ChoiceField(
+    critical = forms.TypedChoiceField(
         label="Component crític",
         choices=[("", "Tots"), ("yes", "Sí"), ("no", "No")],
+        coerce=lambda value: value == "yes",
+        empty_value=None,
         required=False,
     )
-    year_from = forms.IntegerField(
-        label="Des de l'any", required=False, min_value=1, max_value=9999
+
+    field_order = [
+        "category",
+        "author",
+        "collective",
+        "location",
+        "material",
+        "nature",
+        "critical",
+        "year_from",
+        "year_to",
+    ]
+
+
+class BibliographicResourceFilterForm(YearsForm, SearchForm):
+    category = forms.ModelChoiceField(
+        Category.objects.all(), label="Categoria", required=False, empty_label="Totes"
     )
-    year_to = forms.IntegerField(
-        label="Fins a l'any", required=False, min_value=1, max_value=9999
+    author = forms.ModelChoiceField(
+        BibliographicResourceAuthor.objects.order_by("name", "surnames"),
+        label="Autor",
+        required=False,
+        empty_label="Tots",
+    )
+    key_word = forms.ModelChoiceField(
+        KeyWord.objects.all(), label="Paraula clau", required=False, empty_label="Totes"
     )
 
-    def filter_fields(self):
-        return [field for field in self if field.name not in ("q", "sort")]
+    field_order = ["category", "author", "key_word", "year_from", "year_to"]

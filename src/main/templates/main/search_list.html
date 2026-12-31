@@ -1,0 +1,41 @@
+{% extends "main/base.html" %}
+
+{% block title %}{{ verbose_name_plural }}{% endblock %}
+
+{% block content %}
+<h1>{{ verbose_name_plural }}</h1>
+
+<form class="search" method="get" role="search">
+  <div class="search-main">
+    <div class="field field-wide">{{ form.q.label_tag }}{{ form.q }}</div>
+    <div class="field">{{ form.sort.label_tag }}{{ form.sort }}</div>
+    <button type="submit">Cerca</button>
+  </div>
+  <details{% if active_filters or form.errors %} open{% endif %}>
+    <summary>Filtres{% if active_filters %} ({{ active_filters }}){% endif %}</summary>
+    <div class="filters">
+      {% for field in form.filter_fields %}
+      <div class="field">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>
+      {% endfor %}
+    </div>
+  </details>
+  {{ form.non_field_errors }}
+  {{ form.q.errors }}{{ form.sort.errors }}
+</form>
+
+<p class="result-count">
+  {{ paginator.count }} {% if paginator.count == 1 %}{{ verbose_name|lower }}{% else %}{{ verbose_name_plural|lower }}{% endif %}
+  {% if form.has_changed %}<a href="{{ request.path }}">Esborra la cerca</a>{% endif %}
+</p>
+
+{% if object_list %}
+{% block records %}{% endblock %}
+{% include "main/pagination.html" %}
+{% elif form.errors %}
+<p class="empty">Corregeix el camp marcat per veure els resultats.</p>
+{% elif form.has_changed %}
+<p class="empty">Cap {{ verbose_name|lower }} coincideix amb la cerca.</p>
+{% else %}
+<p class="empty">Encara no hi ha cap {{ verbose_name|lower }}.</p>
+{% endif %}
+{% endblock %}

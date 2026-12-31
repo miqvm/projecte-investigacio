@@ -1,0 +1,27 @@
+{% extends "main/search_list.html" %}
+{% load dates text %}
+
+{% block records %}
+<table class="records">
+  <thead>
+    <tr>
+      <th scope="col">Títol</th>
+      <th scope="col">Data</th>
+      <th scope="col">Autors</th>
+      <th scope="col">Categories</th>
+      <th scope="col">Paraules clau</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for resource in object_list %}
+    <tr>
+      <th scope="row"><a href="{% url 'bibliographicresource-detail' resource.pk %}">{{ resource.title }}</a></th>
+      <td data-label="Data">{{ resource.date|approximate_date }}</td>
+      <td data-label="Autors">{{ resource.authors.all|short_list }}</td>
+      <td data-label="Categories">{{ resource.categories.all|join:", " }}</td>
+      <td data-label="Paraules clau">{{ resource.key_words.all|join:", " }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

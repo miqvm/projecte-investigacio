@@ -1,9 +1,9 @@
 from dal import autocomplete
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.db.models import F, Prefetch, Q
-from django.views.generic import DetailView, ListView
+from django.db.models import Prefetch
+from django.views.generic import DetailView
 
-from items.forms import DirectSourceFilterForm
+from items.forms import BibliographicResourceFilterForm, DirectSourceFilterForm
 from items.models import (
     BibliographicResource,
     Category,
@@ -12,7 +12,16 @@ from items.models import (
     Location,
     Material,
 )
+from main.views import SearchListView
 from people.models import BibliographicResourceAuthor, DirectSourceAuthor
+
+
+SOURCE_AUTHORS = Prefetch(
+    "authors", DirectSourceAuthor.objects.order_by("name", "surnames")
+)
+RESOURCE_AUTHORS = Prefetch(
+    "authors", BibliographicResourceAuthor.objects.order_by("name", "surnames")
+)
 
 
 class BasePublicationAutocomplete(autocomplete.Select2QuerySetView):
@@ -62,22 +71,24 @@ class MaterialAutocomplete(BasePublicationAutocomplete):
     model_field_name = "name"
 
 
-class DirectSourceListView(LoginRequiredMixin, ListView):
+class DirectSourceListView(SearchListView):
     model = DirectSource
-    paginate_by = 25
-
-    # Fields of the filter form and the lookup each one applies.
-    FILTERS = {
+    queryset = DirectSource.objects.select_related(
+        "location", "collective", "main_photo"
+    ).prefetch_related("categories", SOURCE_AUTHORS)
+    form_class = DirectSourceFilterForm
+    filters = {
         "category": "categories",
         "author": "authors",
         "collective": "collective",
         "location": "location",
         "material": "materials",
         "nature": "works_nature",
+        "critical": "critical_component",
         "year_from": "date__year__gte",
         "year_to": "date__year__lte",
     }
-    SEARCH_FIELDS = [
+    search_fields = [
         "title",
         "origin",
         "thematic",
@@ -89,57 +100,6 @@ class DirectSourceListView(LoginRequiredMixin, ListView):
         "authors__surnames",
     ]
 
-    def get_queryset(self):
-        self.form = DirectSourceFilterForm(self.request.GET)
-        if not self.form.is_valid():
-            return DirectSource.objects.none()
-        data = self.form.cleaned_data
-
-        sources = DirectSource.objects.select_related(
-            "location", "collective", "main_photo"
-        ).prefetch_related(
-            "categories",
-            Prefetch(
-                "authors", DirectSourceAuthor.objects.order_by("name", "surnames")
-            ),
-        )
-        for name, lookup in self.FILTERS.items():
-            if data[name]:
-                sources = sources.filter(**{lookup: data[name]})
-        if data["critical"]:
-            sources = sources.filter(critical_component=data["critical"] == "yes")
-
-        # Every word must appear, each in any field. One query per word: MySQL
-        # takes many seconds to plan a single query that joins them all.
-        found = None
-        for word in set(data["q"].split()):
-            matches = Q()
-            for field in self.SEARCH_FIELDS:
-                matches |= Q(**{f"{field}__icontains": word})
-            pks = set(DirectSource.objects.filter(matches).values_list("pk", flat=True))
-            found = pks if found is None else found & pks
-        if found is not None:
-            sources = sources.filter(pk__in=found)
-
-        date_order = {
-            "date": [F("date").asc(nulls_last=True)],
-            "-date": [F("date").desc(nulls_last=True)],
-        }.get(data["sort"], [])
-        return sources.order_by(*date_order, "title", "pk")
-
-    def get_context_data(self, **kwargs):
-        query = self.request.GET.copy()
-        query.pop("page", None)
-        return super().get_context_data(
-            form=self.form,
-            active_filters=sum(
-                field.name in self.form.changed_data
-                for field in self.form.filter_fields()
-            ),
-            filter_query=query.urlencode(),
-            **kwargs,
-        )
-
 
 class DirectSourceDetailView(LoginRequiredMixin, DetailView):
     queryset = DirectSource.objects.select_related(
@@ -149,10 +109,10 @@ class DirectSourceDetailView(LoginRequiredMixin, DetailView):
         "materials",
         "aux_photos",
         "consultation_dates",
-        Prefetch("authors", DirectSourceAuthor.objects.order_by("name", "surnames")),
+        SOURCE_AUTHORS,
         Prefetch(
-            "bibliographicresource_set__authors",
-            BibliographicResourceAuthor.objects.order_by("name", "surnames"),
+            "bibliographicresource_set",
+            BibliographicResource.objects.prefetch_related(RESOURCE_AUTHORS),
         ),
     )
     context_object_name = "source"
@@ -163,3 +123,38 @@ class DirectSourceDetailView(LoginRequiredMixin, DetailView):
         return super().get_context_data(
             photos=list(dict.fromkeys(photo for photo in photos if photo)), **kwargs
         )
+
+
+class BibliographicResourceListView(SearchListView):
+    model = BibliographicResource
+    queryset = BibliographicResource.objects.prefetch_related(
+        "categories", "key_words", RESOURCE_AUTHORS
+    )
+    form_class = BibliographicResourceFilterForm
+    filters = {
+        "category": "categories",
+        "author": "authors",
+        "key_word": "key_words",
+        "year_from": "date__year__gte",
+        "year_to": "date__year__lte",
+    }
+    search_fields = [
+        "title",
+        "description",
+        "categories__name",
+        "key_words__name",
+        "authors__name",
+        "authors__surnames",
+    ]
+
+
+class BibliographicResourceDetailView(LoginRequiredMixin, DetailView):
+    queryset = BibliographicResource.objects.prefetch_related(
+        "categories",
+        "key_words",
+        RESOURCE_AUTHORS,
+        Prefetch(
+            "direct_sources", DirectSource.objects.prefetch_related(SOURCE_AUTHORS)
+        ),
+    )
+    context_object_name = "resource"

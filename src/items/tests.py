@@ -71,7 +71,24 @@ class DirectSourceTests(TestCase):
         self.assertIsNone(source.main_photo)
 
 
-class DirectSourceListTests(TestCase):
+class ReadOnlyPageMixin:
+    """What every page outside the admin must fulfil. Needs `url`."""
+
+    def test_requires_login(self):
+        self.client.logout()
+        self.assertRedirects(
+            self.client.get(self.url), f"{reverse('admin:login')}?next={self.url}"
+        )
+
+    def test_is_read_only(self):
+        for method in ("post", "put", "patch", "delete"):
+            with self.subTest(method=method):
+                self.assertEqual(
+                    getattr(self.client, method)(self.url).status_code, 405
+                )
+
+
+class DirectSourceListTests(ReadOnlyPageMixin, TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.url = reverse("directsource-list")
@@ -108,19 +125,6 @@ class DirectSourceListTests(TestCase):
         response = self.client.get(self.url, params)
         self.assertEqual(response.status_code, 200)
         return [source.title for source in response.context["object_list"]]
-
-    def test_requires_login(self):
-        self.client.logout()
-        self.assertRedirects(
-            self.client.get(self.url), f"{reverse('admin:login')}?next={self.url}"
-        )
-
-    def test_is_read_only(self):
-        for method in ("post", "put", "patch", "delete"):
-            with self.subTest(method=method):
-                self.assertEqual(
-                    getattr(self.client, method)(self.url).status_code, 405
-                )
 
     def test_shows_sources(self):
         response = self.client.get(self.url)
@@ -216,7 +220,7 @@ class DirectSourceListTests(TestCase):
         )
 
 
-class DirectSourceDetailTests(TestCase):
+class DirectSourceDetailTests(ReadOnlyPageMixin, TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.user = get_user_model().objects.create_user("reader", password="x")
@@ -260,19 +264,6 @@ class DirectSourceDetailTests(TestCase):
 
     def setUp(self):
         self.client.force_login(self.user)
-
-    def test_requires_login(self):
-        self.client.logout()
-        self.assertRedirects(
-            self.client.get(self.url), f"{reverse('admin:login')}?next={self.url}"
-        )
-
-    def test_is_read_only(self):
-        for method in ("post", "put", "patch", "delete"):
-            with self.subTest(method=method):
-                self.assertEqual(
-                    getattr(self.client, method)(self.url).status_code, 405
-                )
 
     def test_unknown_source(self):
         url = reverse("directsource-detail", args=[self.source.pk + 1])
@@ -321,6 +312,13 @@ class DirectSourceDetailTests(TestCase):
             self.client.get(self.url), f"{list_url}?category={self.category.pk}"
         )
 
+    def test_links_to_bibliography(self):
+        resource = BibliographicResource.objects.get()
+        self.assertContains(
+            self.client.get(self.url),
+            reverse("bibliographicresource-detail", args=[resource.pk]),
+        )
+
     def test_empty_fields_are_left_out(self):
         source = DirectSource.objects.create(title="Adhesiu")
         response = self.client.get(reverse("directsource-detail", args=[source.pk]))
@@ -331,6 +329,146 @@ class DirectSourceDetailTests(TestCase):
 
     def test_only_editors_get_the_edit_link(self):
         edit_url = reverse("admin:items_directsource_change", args=[self.source.pk])
+        self.assertNotContains(self.client.get(self.url), edit_url)
+        self.client.force_login(
+            get_user_model().objects.create_superuser("editor", password="x")
+        )
+        self.assertContains(self.client.get(self.url), edit_url)
+
+
+class BibliographicResourceListTests(ReadOnlyPageMixin, TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.url = reverse("bibliographicresource-list")
+        cls.user = get_user_model().objects.create_user("reader", password="x")
+        cls.book = BibliographicResource.objects.create(
+            title="Història del cartell",
+            description="Catàleg d'una mostra",
+            date=date(2015, 3, 1),
+        )
+        cls.author = BibliographicResourceAuthor.objects.create(
+            name="Anna", surnames="Ferrer"
+        )
+        cls.category = Category.objects.create(name="Gràfica")
+        cls.key_word = KeyWord.objects.create(name="Transició")
+        cls.book.authors.add(cls.author)
+        cls.book.categories.add(cls.category)
+        cls.book.key_words.add(cls.key_word)
+        BibliographicResource.objects.create(title="Assaig", date=date(1990, 1, 1))
+        BibliographicResource.objects.create(title="Butlletí")
+
+    def setUp(self):
+        self.client.force_login(self.user)
+
+    def titles(self, **params):
+        response = self.client.get(self.url, params)
+        self.assertEqual(response.status_code, 200)
+        return [resource.title for resource in response.context["object_list"]]
+
+    def test_shows_resources(self):
+        response = self.client.get(self.url)
+        for text in (
+            "3 recursos bibliogràfics",
+            "març de 2015",
+            "Anna Ferrer",
+            "Gràfica",
+            "Transició",
+            reverse("bibliographicresource-detail", args=[self.book.pk]),
+        ):
+            with self.subTest(text=text):
+                self.assertContains(response, text)
+        self.assertNotContains(response, "None")
+
+    def test_empty_database(self):
+        BibliographicResource.objects.all().delete()
+        self.assertContains(
+            self.client.get(self.url), "Encara no hi ha cap recurs bibliogràfic."
+        )
+
+    def test_filters(self):
+        for params in (
+            {"category": self.category.pk},
+            {"author": self.author.pk},
+            {"key_word": self.key_word.pk},
+            {"year_from": 2015, "year_to": 2015},
+        ):
+            with self.subTest(params=params):
+                self.assertEqual(self.titles(**params), ["Història del cartell"])
+
+    def test_search(self):
+        for q in ("cartell", "catàleg", "anna ferrer", "transició gràfica"):
+            with self.subTest(q=q):
+                self.assertEqual(self.titles(q=q), ["Història del cartell"])
+        self.assertEqual(self.titles(q="cartell assaig"), [])
+
+    def test_order_leaves_undated_last(self):
+        self.assertEqual(
+            self.titles(sort="-date"), ["Història del cartell", "Assaig", "Butlletí"]
+        )
+
+
+class BibliographicResourceDetailTests(ReadOnlyPageMixin, TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.user = get_user_model().objects.create_user("reader", password="x")
+        cls.resource = BibliographicResource.objects.create(
+            title="Història del cartell",
+            description="Catàleg <i>breu</i>",
+            date=date(2015, 1, 1),
+        )
+        cls.resource.authors.add(
+            BibliographicResourceAuthor.objects.create(name="Anna", surnames="Ferrer")
+        )
+        cls.resource.categories.add(Category.objects.create(name="Gràfica"))
+        cls.key_word = KeyWord.objects.create(name="Transició")
+        cls.resource.key_words.add(cls.key_word)
+        cls.source = DirectSource.objects.create(title="Mural", date=date(1978, 5, 1))
+        cls.source.authors.add(DirectSourceAuthor.objects.create(name="Marta"))
+        cls.resource.direct_sources.add(cls.source)
+        cls.url = reverse("bibliographicresource-detail", args=[cls.resource.pk])
+
+    def setUp(self):
+        self.client.force_login(self.user)
+
+    def test_unknown_resource(self):
+        url = reverse("bibliographicresource-detail", args=[self.resource.pk + 1])
+        self.assertEqual(self.client.get(url).status_code, 404)
+
+    def test_shows_every_field(self):
+        response = self.client.get(self.url)
+        for text in (
+            "Història del cartell",
+            "<dd>2015</dd>",
+            "Anna Ferrer",
+            "Gràfica",
+            "Transició",
+            "Catàleg &lt;i&gt;breu&lt;/i&gt;",
+            "Marta · maig de 1978",
+        ):
+            with self.subTest(text=text):
+                self.assertContains(response, text)
+
+    def test_links_to_sources_and_filtered_lists(self):
+        response = self.client.get(self.url)
+        self.assertContains(
+            response, reverse("directsource-detail", args=[self.source.pk])
+        )
+        list_url = reverse("bibliographicresource-list")
+        self.assertContains(response, f"{list_url}?key_word={self.key_word.pk}")
+
+    def test_empty_fields_are_left_out(self):
+        resource = BibliographicResource.objects.create(title="Butlletí")
+        response = self.client.get(
+            reverse("bibliographicresource-detail", args=[resource.pk])
+        )
+        self.assertContains(response, "Butlletí")
+        for text in ("<dt>", "<h2>", "None"):
+            self.assertNotContains(response, text)
+
+    def test_only_editors_get_the_edit_link(self):
+        edit_url = reverse(
+            "admin:items_bibliographicresource_change", args=[self.resource.pk]
+        )
         self.assertNotContains(self.client.get(self.url), edit_url)
         self.client.force_login(
             get_user_model().objects.create_superuser("editor", password="x")
