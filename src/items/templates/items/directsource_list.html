@@ -45,7 +45,7 @@
     {% for source in object_list %}
     <tr>
       <th scope="row">
-        {% if perms.items.change_directsource %}<a href="{% url 'admin:items_directsource_change' source.pk %}">{{ source.title }}</a>{% else %}{{ source.title }}{% endif %}
+        <a href="{% url 'directsource-detail' source.pk %}">{{ source.title }}</a>
         {% if source.works_nature %}<span class="detail">{{ source.get_works_nature_display }}</span>{% endif %}
       </th>
       <td data-label="Data">{{ source.date|approximate_date }}</td>

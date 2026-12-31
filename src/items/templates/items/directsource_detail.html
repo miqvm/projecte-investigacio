@@ -1,0 +1,58 @@
+{% extends "main/base.html" %}
+{% load dates %}
+
+{% block title %}{{ source.title }}{% endblock %}
+
+{% block content %}
+{% url 'directsource-list' as list_url %}
+<article class="record">
+  <p class="back"><a href="{{ list_url }}">Fonts directes</a></p>
+  <div class="record-title">
+    <h1>{{ source.title }}</h1>
+    {% if perms.items.change_directsource %}<a href="{% url 'admin:items_directsource_change' source.pk %}">Edita</a>{% endif %}
+  </div>
+
+  <dl class="facts">
+    {% if source.date %}<div><dt>Data</dt><dd>{{ source.date|approximate_date }}</dd></div>{% endif %}
+    {% if source.authors.all %}<div><dt>Autors</dt><dd>{% for author in source.authors.all %}<a href="{{ list_url }}?author={{ author.pk }}">{{ author.fullname }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</dd></div>{% endif %}
+    {% if source.collective %}<div><dt>Col·lectiu</dt><dd><a href="{{ list_url }}?collective={{ source.collective.pk }}">{{ source.collective }}</a></dd></div>{% endif %}
+    {% if source.works_nature %}<div><dt>Naturalesa de l'obra</dt><dd>{{ source.get_works_nature_display }}</dd></div>{% endif %}
+    {% if source.materials.all %}<div><dt>Materials</dt><dd>{% for material in source.materials.all %}<a href="{{ list_url }}?material={{ material.pk }}">{{ material }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</dd></div>{% endif %}
+    {% if source.location %}<div><dt>Ubicació</dt><dd><a href="{{ list_url }}?location={{ source.location.pk }}">{{ source.location }}</a></dd></div>{% endif %}
+    {% if source.origin %}<div><dt>Origen</dt><dd>{{ source.origin }}</dd></div>{% endif %}
+    {% if source.thematic %}<div><dt>Temàtica</dt><dd>{{ source.thematic }}</dd></div>{% endif %}
+    {% if source.critical_component is not None %}<div><dt>Component crític</dt><dd>{{ source.critical_component|yesno:"Sí,No" }}</dd></div>{% endif %}
+    {% if source.categories.all %}<div><dt>Categories</dt><dd>{% for category in source.categories.all %}<a href="{{ list_url }}?category={{ category.pk }}">{{ category }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</dd></div>{% endif %}
+    {% if photos %}<div><dt>Imatges</dt><dd>{% for photo in photos %}<a href="{{ photo.url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ photo.title }} (s'obre en una finestra nova)">{{ photo.title }}&nbsp;↗</a>{% if not forloop.last %}<br>{% endif %}{% endfor %}</dd></div>{% endif %}
+  </dl>
+
+  {% if source.message_lecture %}
+  <section>
+    <h2>Lectura del missatge</h2>
+    {{ source.message_lecture|urlize|linebreaks }}
+  </section>
+  {% endif %}
+
+  {% if source.bibliographicresource_set.all %}
+  <section>
+    <h2>Bibliografia relacionada</h2>
+    <ul class="entries">
+      {% for resource in source.bibliographicresource_set.all %}
+      <li>{{ resource.title }}<span class="detail">{% for author in resource.authors.all %}{{ author.fullname }}{% if not forloop.last %}, {% endif %}{% endfor %}{% if resource.date %}{% if resource.authors.all %} · {% endif %}{{ resource.date|approximate_date }}{% endif %}</span></li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  {% if source.consultation_dates.all %}
+  <section>
+    <h2>Consultes</h2>
+    <ul class="entries">
+      {% for consultation in source.consultation_dates.all %}
+      <li>{{ consultation.date|full_date }}, {{ consultation.date|date:"H:i" }}{% if consultation.notes %}<div class="notes">{{ consultation.notes|urlize|linebreaks }}</div>{% endif %}</li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+</article>
+{% endblock %}

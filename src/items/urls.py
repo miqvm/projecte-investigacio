@@ -5,6 +5,7 @@ from items.views import (
     CategoryAutocomplete,
     KeyWordAutocomplete,
     DirectSourceAutocomplete,
+    DirectSourceDetailView,
     DirectSourceListView,
     LocationAutocomplete,
     MaterialAutocomplete,
@@ -15,6 +16,11 @@ urlpatterns = [
         "fonts-directes/",
         DirectSourceListView.as_view(),
         name="directsource-list",
+    ),
+    path(
+        "fonts-directes/<int:pk>/",
+        DirectSourceDetailView.as_view(),
+        name="directsource-detail",
     ),
     path(
         "autocomplete/category",

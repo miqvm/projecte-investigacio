@@ -14,7 +14,7 @@
       <a class="site-name" href="{% url 'home' %}">Projecte d'investigació</a>
       <nav aria-label="Principal">
         {% url 'directsource-list' as sources_url %}
-        <a href="{{ sources_url }}"{% if request.path == sources_url %} aria-current="page"{% endif %}>Fonts directes</a>
+        <a href="{{ sources_url }}"{% if request.path == sources_url %} aria-current="page"{% elif sources_url in request.path %} aria-current="true"{% endif %}>Fonts directes</a>
       </nav>
       <div class="account">
         {% if user.is_staff %}<a href="{% url 'admin:index' %}">Administració</a>{% endif %}
