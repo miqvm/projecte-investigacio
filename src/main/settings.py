@@ -1,7 +1,24 @@
-from kaio import Options
+import os
 from pathlib import Path
 
+from django.core.exceptions import ImproperlyConfigured
+from kaio import Options
+
+from main.agent_db import agent_database
+
 opts = Options()
+
+# "ENVIROMENT" is an old misspelling that existing app.ini files may still use.
+ENVIRONMENT = str(
+    opts.get("ENVIRONMENT") or opts.get("ENVIROMENT") or "DEVELOP"
+).upper()
+
+# Claude Code sets CLAUDECODE in every command it runs. app.ini points to real
+# research data, so an agent must never get as far as opening that connection.
+if os.environ.get("CLAUDECODE") and ENVIRONMENT != "AGENT":
+    raise ImproperlyConfigured(
+        "AI agents may only run this project with ENVIRONMENT=AGENT."
+    )
 
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -12,7 +29,14 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/4.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = "django-insecure-l7!z_j-s0+z9h6alqiu2++@m2np7zz-d-r5pzsw2ex(989^wzb"
+if ENVIRONMENT == "AGENT":
+    SECRET_KEY = "agent-database-only-not-a-secret"
+else:
+    SECRET_KEY = str(opts.get("SECRET_KEY") or "")
+    if not SECRET_KEY:
+        raise ImproperlyConfigured(
+            "SECRET_KEY is missing from app.ini. See docs/deploy.md to create one."
+        )
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = opts.get("DEBUG", True)
@@ -72,7 +96,9 @@ TEMPLATES = [
 # https://docs.djangoproject.com/en/4.2/ref/settings/#databases
 
 
-if opts.get("ENVIROMENT", "DEVELOP") == "PROD":
+if ENVIRONMENT == "AGENT":
+    DATABASES = {"default": agent_database()}
+elif ENVIRONMENT == "PROD":
     DATABASES = {
         "default": {
             "ENGINE": opts.get("DATABASE_ENGINE"),

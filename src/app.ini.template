@@ -1,7 +1,10 @@
 [Environment]
-ENVIRONMENT             = 
+# DEVELOP on your computer, PROD on the live site
+ENVIRONMENT             = DEVELOP
 
-
+[Security]
+# docs/deploy.md explains how to create one. Use a different key on each computer.
+SECRET_KEY              = 
 
 [Debug]
 DEBUG                   = True
@@ -9,7 +12,7 @@ DEBUG                   = True
 [Database]
 DATABASE_USER           = 
 DATABASE_HOST           = 
-DATABASE_ENGINE         = 
+DATABASE_ENGINE         = django.db.backends.mysql
 DATABASE_NAME           = 
 DATABASE_PORT           = 
 DATABASE_PASSWORD       = 
