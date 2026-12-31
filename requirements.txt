@@ -1,11 +1,30 @@
 args==0.1.0
+    # via clint
 asgiref==3.7.2
+    # via django
 clint==0.5.1
-Django==4.2.8
+    # via django-kaio
+django==4.2.8
+    # via
+    #   django-autocomplete-light
+    #   django-configurations
+    #   django-extensions
+    #   projecte-investigacio
+django-autocomplete-light==3.9.7
+    # via projecte-investigacio
 django-configurations==2.5
+    # via django-kaio
 django-extensions==3.2.3
+    # via projecte-investigacio
 django-kaio==1.5.0
-mysqlclient==2.2.0
-psycopg2==2.9.9
+    # via projecte-investigacio
+mysqlclient==2.2.1
+    # via projecte-investigacio
+six==1.16.0
+    # via django-autocomplete-light
 sqlparse==0.4.4
-typing_extensions==4.8.0
+    # via django
+typing-extensions==4.9.0 ; python_full_version < '3.11'
+    # via asgiref
+tzdata==2026.6 ; sys_platform == 'win32'
+    # via django
