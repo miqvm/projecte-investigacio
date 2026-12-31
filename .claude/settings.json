@@ -1,0 +1,51 @@
+{
+  "env": {
+    "ENVIRONMENT": "AGENT"
+  },
+  "permissions": {
+    "allow": [
+      "Bash(scripts/check.sh)",
+      "Bash(uv run python manage.py *)",
+      "Bash(uv run ruff *)",
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(git switch *)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(git push -u origin *)",
+      "Bash(gh pr create *)",
+      "Bash(gh pr view *)"
+    ],
+    "deny": [
+      "Read(**/app.ini)",
+      "Edit(**/app.ini)",
+      "Read(**/*.sql)",
+      "Read(**/*.sql.gz)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard_bash.py\""
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR/.claude/hooks/format_python.sh\""
+          }
+        ]
+      }
+    ]
+  }
+}
